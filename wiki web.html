@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RBXCodes</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0d0d0d;
+    color:white;
+}
+
+header{
+    background:#111827;
+    padding:20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:sticky;
+    top:0;
+}
+
+.logo{
+    color:gold;
+    font-size:35px;
+    font-weight:bold;
+}
+
+.search{
+    display:flex;
+    gap:10px;
+}
+
+.search input{
+    padding:12px;
+    width:250px;
+    border:none;
+    border-radius:12px;
+    background:#1a1a1a;
+    color:white;
+}
+
+.search button{
+    padding:12px 20px;
+    border:none;
+    border-radius:12px;
+    background:gold;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.hero{
+    padding:60px;
+    text-align:center;
+    background:linear-gradient(to right, black, #111827);
+}
+
+.hero h1{
+    font-size:60px;
+    color:gold;
+}
+
+.hero p{
+    color:#bbb;
+    font-size:18px;
+}
+
+.filters{
+    text-align:center;
+    margin:20px;
+}
+
+.filters button{
+    margin:5px;
+    padding:10px 15px;
+    border:none;
+    border-radius:10px;
+    background:#222;
+    color:white;
+    cursor:pointer;
+}
+
+.filters button:hover{
+    background:gold;
+    color:black;
+}
+
+.games{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    padding:30px;
+    justify-content:center;
+}
+
+.card{
+    width:340px;
+    background:#151515;
+    border-radius:20px;
+    overflow:hidden;
+    border:1px solid #222;
+}
+
+.card-image{
+    height:180px;
+    background:#222;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:70px;
+    overflow:hidden;
+}
+
+.card-content{
+    padding:20px;
+}
+
+.code{
+    background:#0f0f0f;
+    padding:12px;
+    border-radius:12px;
+    margin-top:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.code.valid{
+    border-left:4px solid limegreen;
+}
+
+.code.expired{
+    border-left:4px solid red;
+    opacity:0.6;
+}
+
+.code button{
+    background:gold;
+    border:none;
+    padding:8px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.owner-panel{
+    background:#151515;
+    margin:30px;
+    padding:25px;
+    border-radius:20px;
+}
+
+.owner-panel h2{
+    color:gold;
+}
+
+.owner-panel input,
+.owner-panel textarea{
+    width:100%;
+    margin-bottom:15px;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    background:#0f0f0f;
+    color:white;
+    box-sizing:border-box;
+}
+
+.owner-panel button{
+    background:gold;
+    border:none;
+    padding:14px 20px;
+    border-radius:12px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.delete-btn{
+    margin-top:10px;
+    background:red;
+    color:white;
+    border:none;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+footer{
+    text-align:center;
+    padding:30px;
+    color:#666;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">RBXCodes</div>
+
+<div class="search">
+<input type="text" id="searchInput" placeholder="Search game">
+<button onclick="searchGames()">Search</button>
+
+<button onclick="ownerLogin()"
+style="background:gold;border:none;padding:10px 15px;border-radius:10px;font-weight:bold;cursor:pointer;">
+Owner
+</button>
+
+</div>
+</header>
+
+<div class="hero">
+<h1>Roblox Game Codes</h1>
+<p>Find active Roblox game codes, rewards and boosts.</p>
+</div>
+
+<div class="filters">
+<button onclick="filterCodes('all')">All</button>
+<button onclick="filterCodes('valid')">Valid</button>
+<button onclick="filterCodes('expired')">Expired</button>
+</div>
+
+<div class="games" id="gamesContainer"></div>
+
+<div class="owner-panel">
+<h2>Owner Panel</h2>
+
+<input type="text" id="gameName" placeholder="Game name">
+<input type="text" id="gameEmoji" placeholder="Emoji (??)">
+<input type="text" id="gameImage" placeholder="Game image URL">
+<textarea id="gameCodes" placeholder="Codes separated by commas"></textarea>
+
+<button onclick="addGame()">Add Game</button>
+</div>
+
+<footer>RBXCodes</footer>
+
+<script>
+
+const OWNER_PASSWORD = "3106@Anime";
+let isOwner = false;
+
+let games = JSON.parse(localStorage.getItem("rbxcodes_games")) || [];
+
+if(games.length === 0){
+    games = [
+        {
+            name:"Example Game",
+            emoji:"??",
+            image:"",
+            codes:[
+                {text:"FREECODE", status:"valid"},
+                {text:"OLD123", status:"expired"}
+            ]
+        }
+    ];
+}
+
+let currentFilter = "all";
+
+function saveGames(){
+    localStorage.setItem("rbxcodes_games", JSON.stringify(games));
+}
+
+function ownerLogin(){
+    const pass = prompt("Enter owner password:");
+
+    if(pass === OWNER_PASSWORD){
+        isOwner = true;
+        alert("Owner mode enabled");
+        renderGames();
+    } else {
+        alert("Wrong password");
+    }
+}
+
+function renderGames(){
+
+    const container = document.getElementById("gamesContainer");
+    container.innerHTML = "";
+
+    games.forEach((game, gameIndex)=>{
+
+        let codesHTML = "";
+
+        game.codes.forEach((code, codeIndex)=>{
+
+            if(currentFilter !== "all" && code.status !== currentFilter){
+                return;
+            }
+
+            codesHTML += `
+            <div class="code ${code.status}">
+                <span>${code.text}</span>
+                <div style="display:flex;gap:5px;">
+                    <button onclick="copyCode('${code.text}')">Copy</button>
+
+                    <button onclick="toggleStatus(${gameIndex},${codeIndex})">
+                        ${code.status === "valid" ? "Expire" : "Activate"}
+                    </button>
+                </div>
+            </div>
+            `;
+        });
+
+        container.innerHTML += `
+        <div class="card">
+
+            <div class="card-image">
+                ${game.image
+                    ? `<img src="${game.image}" style="width:100%;height:180px;object-fit:cover;">`
+                    : game.emoji
+                }
+            </div>
+
+            <div class="card-content">
+
+                <h2>${game.name}</h2>
+
+                <button class="delete-btn" onclick="deleteGame(${gameIndex})">
+                    Delete Game
+                </button>
+
+                ${codesHTML}
+
+            </div>
+
+        </div>
+        `;
+    });
+}
+
+function addGame(){
+
+    if(!isOwner){
+        alert("Only owner can add games");
+        return;
+    }
+
+    const name = document.getElementById("gameName").value;
+    const emoji = document.getElementById("gameEmoji").value;
+    const image = document.getElementById("gameImage").value;
+    const codes = document.getElementById("gameCodes").value;
+
+    if(name === "" || codes === ""){
+        alert("Fill in all information");
+        return;
+    }
+
+    games.push({
+        name,
+        emoji: emoji || "??",
+        image: image || "",
+        codes: codes.split(",").map(c => ({
+            text: c.trim(),
+            status: "valid"
+        }))
+    });
+
+    saveGames();
+    renderGames();
+}
+
+function deleteGame(index){
+
+    if(!isOwner){
+        alert("Only owner can delete games");
+        return;
+    }
+
+    if(confirm("Delete this game?")){
+        games.splice(index, 1);
+        saveGames();
+        renderGames();
+    }
+}
+
+function toggleStatus(gameIndex, codeIndex){
+
+    if(!isOwner){
+        alert("Only owner can edit codes");
+        return;
+    }
+
+    const code = games[gameIndex].codes[codeIndex];
+    code.status = code.status === "valid" ? "expired" : "valid";
+
+    saveGames();
+    renderGames();
+}
+
+function copyCode(code){
+    navigator.clipboard.writeText(code);
+    alert("Copied: " + code);
+}
+
+function filterCodes(type){
+    currentFilter = type;
+    renderGames();
+}
+
+function searchGames(){
+
+    const search = document.getElementById("searchInput").value.toLowerCase();
+
+    document.querySelectorAll(".card").forEach(card=>{
+        const title = card.querySelector("h2").innerText.toLowerCase();
+        card.style.display = title.includes(search) ? "block" : "none";
+    });
+
+    if(search === ""){
+        renderGames();
+    }
+}
+
+renderGames();
+
+</script>
+
+</body>
+</html>
